@@ -47,22 +47,36 @@ def offline(question):
     return "search_manual"
 
 
-def select(messages, tools, offline_call, mode):
+def select(messages, tools, offline_call, mode, *, system=SYSTEM, remaining=None):
     if mode == "offline":
         return offline_call
-    if mode != "deepseek":
+    if mode not in ("deepseek", "ollama"):
         raise PlanError
-    key = os.getenv("DEEPSEEK_API_KEY")
-    if not key:
-        raise PlanError
-    body = {"model": os.getenv("AFTERCARE_MODEL", "deepseek-flash"),
-            "messages": [{"role": "system", "content": SYSTEM}, *messages],
-            "tools": list(tools.values()), "temperature": 0, "max_tokens": 180,
-            "thinking": {"type": "disabled"}}
+    body = {"messages": [{"role": "system", "content": system}, *messages],
+            "tools": list(tools.values()), "temperature": 0, "max_tokens": 180}
+    limit = 45.0 if mode == "ollama" else 18.0
+    if remaining is not None:
+        if remaining <= 0:
+            raise PlanError
+        limit = min(limit, remaining)
+    timeout = httpx.Timeout(limit, connect=min(6.0, limit))
     try:
-        response = httpx.post("https://api.deepseek.com/chat/completions",
-                              json=body, headers={"Authorization": "Bearer " + key},
-                              timeout=httpx.Timeout(18.0, connect=6.0))
+        if mode == "ollama":
+            model = os.getenv("AFTERCARE_LOCAL_MODEL", "qwen3:4b")
+            if model not in ("qwen3:4b", "qwen3:8b"):
+                raise PlanError
+            body.update(model=model, max_tokens=768)
+            with httpx.Client(trust_env=False, follow_redirects=False) as client:
+                response = client.post("http://127.0.0.1:11434/v1/chat/completions",
+                                       json=body, timeout=timeout)
+        else:
+            key = os.getenv("DEEPSEEK_API_KEY")
+            if not key:
+                raise PlanError
+            body.update(model=os.getenv("AFTERCARE_MODEL", "deepseek-flash"), thinking={"type": "disabled"})
+            response = httpx.post("https://api.deepseek.com/chat/completions",
+                                  json=body, headers={"Authorization": "Bearer " + key},
+                                  timeout=timeout)
         response.raise_for_status()
         msg = response.json()["choices"][0]["message"]
         calls = msg["tool_calls"]

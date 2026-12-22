@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>工业相机售后助手</title>
+<title>工业相机售后助手 · 主动诊断</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eff4f5;color:#163742;font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}
 main{max-width:840px;margin:6vh auto;padding:0 20px}header,.bar,form{display:flex;gap:12px;align-items:center}header{justify-content:space-between}
@@ -11,13 +11,19 @@ button,input{font:inherit;border:1px solid #cedcde;border-radius:9px;padding:9px
 .row{padding:14px 0;overflow-wrap:anywhere;white-space:pre-line}.user{background:#e6f5f1;padding:9px 16px;border-radius:12px 12px 2px 12px;margin:16px 0 0 auto;width:fit-content;max-width:85%}
 .bar{flex-wrap:wrap;gap:7px;margin:16px 0}.bar button{padding:5px 10px;font-size:14px}
 #approval{margin:0 0 16px;background:#fff3db;color:#64430c}#path{font:13px/1.7 monospace;color:#006559}
+.diag{background:#f1f7f6;border-radius:12px;padding:14px;margin:12px 0 18px}
+.diag summary{cursor:pointer;padding:6px 0;color:#00695e;font-weight:600}
+.diag details+details{border-top:1px solid #d4e5e0}.diag p{margin:2px 0 9px;overflow-wrap:anywhere}
+#path{overflow-wrap:anywhere}#approval{white-space:normal}button:focus-visible{outline:3px solid #119c83}
+@media(max-width:520px){main{margin:18px auto;padding:0 10px}.row{padding:8px}h1{font-size:19px}button{padding:9px}}
 </style>
 <main>
 <header><div><small>售后工作台　 /　{{mode}}</small><h1>工业相机售后助手</h1></div><button id="reset">新会话</button></header>
 <section>
-<small>仅使用模拟数据。deepseek 模式会将问题发送给外部模型，请勿输入真实设备或客户信息。</small>
-<div id="thread" role="log"><div class="row">请描述故障，或选择下方示例。提供设备编号后，我会匹配对应的型号和固件。</div></div>
+<small>仅使用模拟数据。deepseek 模式会将问题和本轮证据发送给外部模型，请勿输入真实设备或客户信息。offline 使用规则，ollama 连接本机模型。</small>
+<div id="thread" role="log"><div class="row">输入“诊断 + 设备号 + 时段 + 现象”，逐步查看日志和依据。模拟日按小时查询，未指定时默认 10 点。直接问黑屏仍可查手册。</div></div>
 <div id="path"></div>
+<div class="bar"><button>诊断 CAM-1001 10点 有脉冲但没有图像</button><button>诊断 CAM-1001 14点 掉帧</button><button>诊断 CAM-1001 16点 无图</button><button>诊断 CAM-3001 黑屏</button></div>
 <div class="bar"><button>CAM-1001 相机黑屏</button><button>CAM-1002 外触发无图</button><button>还在保修期吗</button><button>申请报修</button></div>
 <button id="approval" hidden>核对无误，确认创建模拟工单</button>
 <form><input id="msg" required maxlength="360" aria-label="输入问题" placeholder="输入设备编号或故障现象"><button class="primary">发送</button></form>
@@ -29,6 +35,23 @@ const $=id=>document.getElementById(id), msg=$('msg'), submit=$('approval')
 let sid=null,draft=null,busy=false
 function line(text,user=false){
  const e=document.createElement('div'); e.className=user?'row user':'row';e.textContent=text;$('thread').append(e)
+}
+function showSteps(data){
+ const label={read_logs:'查日志',read_config:'查配置',search_history:'查历史案例',search_manual:'按原问题查手册',refine_manual:'按日志线索重查'}
+ const box=document.createElement('div');box.className='diag'
+ const title=document.createElement('strong')
+ title.textContent='查询记录 · '+data.steps.length+' 步　'+({offline:'离线规则',deepseek:'DeepSeek',ollama:'Ollama'})['{{mode}}']
+ box.append(title)
+ data.steps.forEach((step,i)=>{
+  const item=document.createElement('details'), heading=document.createElement('summary')
+  heading.textContent=(i+1)+'　'+label[step.tool]+'　'+(step.rows.map(x=>x.id).join(' / ')||'无记录')
+  item.append(heading)
+  for(const text of [step.query && '检索词 · '+step.query,...step.rows.map(x=>'['+x.id+'] '+(x.title||'')+' '+x.text)].filter(Boolean)){
+   const p=document.createElement('p');p.textContent=text;item.append(p)
+  }
+  box.append(item)
+ })
+ $('thread').append(box)
 }
 async function act(confirming=false){
  const question=msg.value.trim()
@@ -44,6 +67,7 @@ async function act(confirming=false){
   if(confirming){line('模拟工单已创建　'+r.ticket_id);$('path').textContent='';draft=null}
   else{
    sid=r.session_id;draft=r.draft;line(r.answer)
+   if(r.diagnosis)showSteps(r.diagnosis)
    $('path').textContent=(r.asset?[r.asset.serial,r.asset.model,r.asset.version].join(' / ')+' · ':'')+r.trace.join(' → ')
   }
  }catch(e){line(e.message);$('path').textContent=''}

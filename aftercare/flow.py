@@ -9,6 +9,7 @@ from langgraph.graph import END, START, StateGraph
 
 from . import planner
 from .catalog import lookup, warranty
+from .diagnosis.engine import INTENT, investigate
 from .retrieval import search
 
 SERIAL = re.compile(r"(?<![a-z0-9])cam-[a-z0-9]+(?![a-z0-9])", re.I)
@@ -27,6 +28,7 @@ class State(TypedDict, total=False):
     answer: str
     evidence: list
     trace: list
+    diagnosis: dict
 
 
 def identify(s):
@@ -125,15 +127,18 @@ def handle(s):
 
 def compile_flow():
     graph = StateGraph(State)
-    for node in (identify, route, retrieve, cite, handle):
+    for node in (identify, route, retrieve, cite, handle, investigate):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "identify")
     def after_id(s):
         if s.get("answer"):
             return END
-        return "retrieve" if "confirmed_mode" in s["trace"] else "route"
+        if "confirmed_mode" in s["trace"]:
+            return "retrieve"
+        return "investigate" if INTENT.search(s["question"]) else "route"
 
-    graph.add_conditional_edges("identify", after_id, ["route", "retrieve", END])
+    graph.add_conditional_edges("identify", after_id, ["route", "retrieve", "investigate", END])
+    graph.add_edge("investigate", END)
     graph.add_conditional_edges("route", lambda s: "retrieve" if s["action"] == "search_manual"
                                 else "handle", ["retrieve", "handle"])
     graph.add_edge("retrieve", "cite")
@@ -151,4 +156,5 @@ def chat(store, mode: str, message: str, session_id=None):
     store.save(sid, rev, out["memory"])
     return {"session_id": sid, "mode": mode, "asset": out.get("asset"),
             "answer": out["answer"], "evidence": out.get("evidence", []),
-            "draft": out["memory"].get("draft"), "trace": out["trace"]}
+            "draft": out["memory"].get("draft"), "trace": out["trace"],
+            **({"diagnosis": out["diagnosis"]} if "diagnosis" in out else {})}

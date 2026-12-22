@@ -1,0 +1,36 @@
+{
+  "late": {
+    "failure": "复检完成后，表格又变回第一次检测结果。",
+    "queries": [
+      {"id":"Q1","part":"P42","round":1,"generation":7,"sent_ms":10,"received_ms":260,"result":"NG"},
+      {"id":"Q2","part":"P42","round":2,"generation":8,"sent_ms":25,"received_ms":70,"result":"OK"}
+    ],
+    "paints": [
+      {"id":"V1","at_ms":71,"source":"Q2","active_generation":8},
+      {"id":"V2","at_ms":261,"source":"Q1","active_generation":8}
+    ],
+    "frames":[]
+  },
+  "aligned": {
+    "failure": "复检界面怀疑出现旧记录，核对回调顺序。",
+    "queries": [
+      {"id":"Q1","part":"P42","round":1,"generation":7,"sent_ms":10,"received_ms":260,"result":"NG"},
+      {"id":"Q2","part":"P42","round":2,"generation":8,"sent_ms":25,"received_ms":70,"result":"OK"}
+    ],
+    "paints":[{"id":"V1","at_ms":71,"source":"Q2","active_generation":8}],
+    "frames":[]
+  },
+  "camera": {
+    "failure":"双相机复判时，左右画面疑似属于不同工件。",
+    "frames":[
+      {"id":"F10","camera":"left","cycle":120,"part":"P42","frame":917},
+      {"id":"F11","camera":"right","cycle":119,"part":"P41","frame":205}
+    ],
+    "queries":[],
+    "paints":[]
+  },
+  "missing": {
+    "failure":"工件切换后结果异常，缺少采集记录。",
+    "queries":[], "paints":[], "frames":[]
+  }
+}

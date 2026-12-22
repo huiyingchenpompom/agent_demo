@@ -1,4 +1,28 @@
-# 工业设备智能售后 Agent
+# 工业相机售后与研发 Agent 实验室
+
+| 方向 | 入口 | 可以验证什么 |
+|---|---|---|
+| 工业设备售后 | [主动诊断代码](aftercare/diagnosis/) · [源码讲解](docs/主动故障诊断.md) · [诊断面试题](docs/主动诊断与工程面试.md) | 用模拟日志改变下一步，查配置、历史故障和手册，按证据停止 |
+| C++ / Qt 研发提效 | [dev_assistant](dev_assistant/README.md) | 同一组乱序请求，核对界面是否真的被旧结果覆盖 |
+| 本地 AI 部署 | [local_ai](local_ai/README.md) | Windows 配置 Ollama，检查本地工具调用，切换两个原型 |
+
+## 第一次跑主动诊断
+
+从仓库根目录打开 PowerShell。已安装依赖时直接运行。若缺少虚拟环境，先看下文的“首次安装或修复依赖”。
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -X utf8 -m aftercare.diagnosis "CAM-1001 10点 黑屏"
+& $py -X utf8 -m aftercare.diagnosis "CAM-1001 14点 黑屏"
+& $py -X utf8 -m aftercare.diagnosis "CAM-1001 16点 黑屏"
+& $py -X utf8 evaluate_diagnosis.py
+```
+
+网页发送“诊断 CAM-1001 14点 黑屏”可展开每步查询。默认模拟日 10 点，每次按一个整点小时调查。10 点转向触发证据，14 点转向接收超时，16 点因配置冲突停下。省略“诊断”直接发“CAM-1001 黑屏”仍可走常规手册查询。`demo.py` 保留原来的离线报修示例。
+
+模型模式由观察记录、当前可用工具和单步决策构成受限的 ReAct 循环。Agentic RAG 允许查不同数据源及改写一次检索。默认规则回放不调用模型。模拟数据只供教学，不能由此断言真实产线的故障原因或模型准确率。
+
+## 兼容原有售后流程
 
 一个可在本地运行的工业相机售后助手。客户只说“相机黑屏了”时，先核对编号和固件，再查对应的技术资料。能查询保修、起草报修单，也能在证据不够时停下来追问。
 
@@ -83,10 +107,13 @@ $env:AFTERCARE_MODE = 'offline'
 | 输入“CAM-3001 黑屏” | 设备有效，资料缺失，不借用旧版手册 |
 | 输入“CAM-1001 有脉冲但没有图像”，再回复“普通预览” | 先核对采集方式，再按用户选择查原文 |
 
-## 两种运行方式
+## 三种运行方式
 
 - **offline**　默认。关键词分流，技术问题选得分最高的段落。可重复测试设备切换、澄清、引用和写入约束，不调用语言模型。
-- **deepseek**　显式开启。模型从白名单里选择动作，拿到手册候选后只能选择证据编号或放弃。程序按编号返回手册原文。模型接口失败时返回 503，保留已有会话。每条消息最多两次推理请求，可能计费。
+- **ollama**　显式开启。仅连接本机 11434 端口，需另装模型。先执行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai`。详见[从零搭建](local_ai/README.md)。
+- **deepseek**　显式开启。普通问答每轮至多两次模型请求。主动诊断最多五次只读操作，每次有多个可选动作时再请求模型，至多四次模型请求，问题和模拟观察结果可能发送给外部服务并计费。模型异常时返回 503，本轮不保存，绝不自动切换服务。
+
+网页读取环境变量 `AFTERCARE_MODE`。诊断命令行默认离线，需显式传 `--mode ollama` 或 `--mode deepseek`。研发助手仅允许 offline 和 ollama。
 
 在线模式使用环境变量 `DEEPSEEK_API_KEY`。通过本机受信任的配置方式提供密钥，不要写进源码、截图、命令历史或提交文件。只用合成问题，问题及候选手册可能发送给模型服务。重启服务使模式变更生效。
 
@@ -102,7 +129,7 @@ $env:AFTERCARE_MODEL = "deepseek-flash"
 
 | 请求 | 字段 | 返回 |
 |---|---|---|
-| `POST /chat` | 首轮仅需 `message`，后续附上一个响应的 `session_id` | `answer`、`asset`、`evidence`、`trace`、`draft`、会话及模式 |
+| `POST /chat` | 首轮仅需 `message`，后续附上一个响应的 `session_id` | `answer`、`asset`、`evidence`、`trace`、`draft`、会话及模式。诊断另含 `diagnosis.steps`、`hour` 和 `stop` |
 | `POST /confirm` | `session_id`、`draft_id`，后者取自 `draft.id` | `ticket_id`、`replayed` |
 
 也可以在第二个终端验证从第一轮到重复确认的完整过程。以下会产生一张**本地模拟工单**，请在默认离线模式运行。

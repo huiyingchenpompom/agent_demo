@@ -75,6 +75,12 @@ def _bm25(bag: Counter, terms: set[str]) -> float:
     return result
 
 
+def conflicting_scope(model, version, query):
+    q = _normalize(query)
+    cameras = {re.sub(r"^vision[- ]?", "VISION-", c).upper() for c in _CAMERA.findall(q)}
+    return bool(cameras - {model} or set(_FIRMWARE.findall(q)) - {version})
+
+
 def _rank(model: str, version: str, query: str, limit: int = 3, *,
           scoped: bool = True, expand: bool = True) -> list[dict]:
     """Evaluation alone may disable a stage. The service only uses search()."""
@@ -82,11 +88,8 @@ def _rank(model: str, version: str, query: str, limit: int = 3, *,
     model, version = model.strip().upper(), version.strip()
     if not q or limit < 1:
         return []
-    if scoped:
-        # A conflicting explicit designation requires clarification upstream.
-        cameras = {re.sub(r"^vision[- ]?", "VISION-", c).upper() for c in _CAMERA.findall(q)}
-        if cameras - {model} or set(_FIRMWARE.findall(q)) - {version}:
-            return []
+    if scoped and conflicting_scope(model, version, q):
+        return []
 
     terms = set(_tokens(q))
     if expand:

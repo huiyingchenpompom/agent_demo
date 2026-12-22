@@ -29,8 +29,8 @@ class Approval(BaseModel):
 
 
 def create_app(path="aftercare.db", mode="offline"):
-    if mode not in {"offline", "deepseek"}:
-        raise ValueError("AFTERCARE_MODE must be offline or deepseek")
+    if mode not in {"offline", "deepseek", "ollama"}:
+        raise ValueError("AFTERCARE_MODE must be offline, deepseek or ollama")
 
     @asynccontextmanager
     async def lifespan(app):
@@ -56,7 +56,7 @@ def create_app(path="aftercare.db", mode="offline"):
         try:
             return chat(api.state.store, mode, payload.message, payload.session_id)
         except PlanError:
-            raise HTTPException(503, "模型未返回可验证的工具选择，本轮未保存。请稍后重试。") from None
+            raise HTTPException(503, f"{mode} 模型不可用或选择无效，本轮未保存。请检查服务和配置。") from None
 
     @api.post("/confirm")
     def confirm(payload: Approval):

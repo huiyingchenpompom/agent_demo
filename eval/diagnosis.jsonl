@@ -1,0 +1,10 @@
+{"q":"诊断 CAM-1001 10点 有脉冲但没有图像","steps":"read_logs read_config search_history search_manual","stop":"complete","ids":"L10 C10 H10 G2-04"}
+{"q":"诊断 CAM-1001 10点 黑屏","steps":"read_logs read_config search_history search_manual refine_manual","stop":"complete","ids":"L10 C10 H10 G2-04"}
+{"q":"诊断 CAM-1001 14点 黑屏","steps":"read_logs search_history read_config search_manual refine_manual","stop":"complete","ids":"L14 H14 C14 G2-02"}
+{"q":"排查 CAM-1001 14:32 掉帧","steps":"read_logs search_history read_config search_manual","stop":"complete","ids":"L14 H14 C14 G2-02"}
+{"q":"诊断 CAM-1001 16点 无图","steps":"read_logs read_config","stop":"conflict","ids":"L16 C16"}
+{"q":"诊断 CAM-1001 18点 卡顿","steps":"read_logs search_history read_config search_manual","stop":"complete","ids":"L18 H14 G2-02"}
+{"q":"诊断 CAM-1002 10点 黑屏","steps":"read_logs search_manual","stop":"complete","ids":"L20 G1-01"}
+{"q":"诊断 CAM-2001 10点 连不上","steps":"read_logs search_history search_manual","stop":"complete","ids":"L30 U1-03"}
+{"q":"诊断 CAM-3001 黑屏","steps":"read_logs","stop":"no_logs","ids":""}
+{"q":"诊断 CAM-1001 09:15 掉帧","steps":"read_logs","stop":"no_logs","ids":""}

@@ -1,0 +1,21 @@
+{
+  "logs": [
+    {"id":"L10","serial":"CAM-1001","hour":10,"event":"TRIGGER_GAP","text":"触发输入 120 次，已接受 42 次，有效帧 42。"},
+    {"id":"L14","serial":"CAM-1001","hour":14,"event":"RX_TIMEOUT","text":"接收超时 8 次，丢包计数增加 27，帧号出现间断。"},
+    {"id":"L16","serial":"CAM-1001","hour":16,"event":"TRIGGER_GAP","text":"触发输入 36 次，已接受 0 次。"},
+    {"id":"L18","serial":"CAM-1001","hour":18,"event":"RX_TIMEOUT","text":"接收超时 2 次，缺少同期丢包统计。"},
+    {"id":"L20","serial":"CAM-1002","hour":10,"event":"FRAME_OK","text":"有效帧在增加，用户报告预览黑屏。"},
+    {"id":"L30","serial":"CAM-2001","hour":10,"event":"LINK_DOWN","text":"设备枚举中断，随后记录到两次断连。"}
+  ],
+  "configs": [
+    {"id":"C10","serial":"CAM-1001","hour":10,"mode":"external","text":"外部触发，Line1 上升沿，曝光 12 ms。"},
+    {"id":"C14","serial":"CAM-1001","hour":14,"mode":"continuous","text":"连续采集，120 fps，1920 × 1080，未记录带宽上限。"},
+    {"id":"C16","serial":"CAM-1001","hour":16,"mode":"continuous","text":"连续采集，未启用外部触发。"},
+    {"id":"C20","serial":"CAM-1002","hour":10,"mode":"continuous","text":"连续采集，预览使用通道 2。"}
+  ],
+  "history": [
+    {"id":"H10","model":"VISION-G1","version":"2.0","event":"TRIGGER_GAP","text":"旧案例的输入频率超过设备当时能接收的频率，复核过忙状态计数。"},
+    {"id":"H14","model":"VISION-G1","version":"2.0","event":"RX_TIMEOUT","text":"旧案例中多台相机共享链路，曾出现同期丢包。需对照本次链路计数。"},
+    {"id":"H20","model":"VISION-G1","version":"1.0","event":"RX_TIMEOUT","text":"旧固件的接收缓冲配置与采集端不一致。"}
+  ]
+}
