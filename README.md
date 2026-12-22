@@ -22,15 +22,53 @@
 
 ## 本机运行
 
-使用 Python 3.12。在 Windows PowerShell 进入仓库根目录。首次安装依赖需要网络，已配置好 `.venv` 时直接从第二段开始。
+### Windows PowerShell 快速启动
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+进入含 `demo.py` 的仓库根目录。已有 `.venv` 时，直接指定它的 Python 即可。命令行示例全程离线，无需密钥。新克隆的仓库请先看下方的“首次安装或修复依赖”。
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 demo.py
+```
+
+最后两行应返回同一个工单号，第二次 `replayed` 为 `True`。
+
+**遇到 `ModuleNotFoundError: No module named 'langgraph'` 时**，先看运行脚本的是哪个解释器。进入项目目录不会自动切换 Python。`py` 可能仍指向系统环境，`-X utf8` 仅控制编码。
+
+```powershell
+py -X utf8 -c "import sys; print(sys.executable)"
+.\.venv\Scripts\python.exe -X utf8 -c "import sys; print(sys.executable); from langgraph.graph import StateGraph; print('LangGraph OK')"
+```
+
+若第二行成功，项目环境已可用。想继续使用 `py -X utf8 demo.py`，可以在每个新窗口先激活环境，确认路径以 `.venv\Scripts\python.exe` 结尾。
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+py -X utf8 -c "import sys; print(sys.executable)"
+py -X utf8 demo.py
+```
+
+用 `deactivate` 退出。若脚本执行策略阻止激活，或激活后 `py` 仍指向其他位置，使用快速启动的完整路径。
+
+### 首次安装或修复依赖
+
+本项目用 Python 3.12 验证。先运行 `py -0p` 查看本机的 Python。仅在没有虚拟环境时执行下面的创建命令。若列表显示带发行方的 `-V:供应商/版本` 标签，请用列表中的完整标签替换 `-3.12`。如果 `python --version` 已是 3.12.x，也可用 `python -m venv .venv`。
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+已有环境但导入失败时从这里开始。先运行 `.\.venv\Scripts\python.exe -m pip --version`。若提示 `No module named pip`，用 `.\.venv\Scripts\python.exe -m ensurepip --upgrade` 补齐 pip。首次下载依赖通常需要网络。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -X utf8 demo.py
+```
+
+### 启动本机网页
+
+```powershell
+$env:AFTERCARE_MODE = 'offline'
 .\.venv\Scripts\python.exe -m uvicorn aftercare.api:app --host 127.0.0.1 --port 8000
 ```
 
