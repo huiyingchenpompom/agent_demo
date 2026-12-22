@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工业相机售后助手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f5;color:#163742;font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:840px;margin:6vh auto;padding:0 20px}header,.bar,form{display:flex;gap:12px;align-items:center}header{justify-content:space-between}
+small{font-size:13px;color:#526e75}h1{font-size:clamp(22px,4vw,30px);margin:5px 0}section{background:white;border-radius:17px;border:1px solid #d8e3e6;padding:clamp(14px,4vw,30px);margin:20px 0 12px}
+button,input{font:inherit;border:1px solid #cedcde;border-radius:9px;padding:9px 14px;color:inherit;background:#fff}button{cursor:pointer;white-space:nowrap}button:hover{border-color:#007768}button:disabled{opacity:.55;cursor:wait}
+.primary{background:#00695e;color:white;border:1px solid #00695e}input{min-width:0;flex:1}form{border-top:1px solid #e1ebec;padding-top:20px}
+.row{padding:14px 0;overflow-wrap:anywhere;white-space:pre-line}.user{background:#e6f5f1;padding:9px 16px;border-radius:12px 12px 2px 12px;margin:16px 0 0 auto;width:fit-content;max-width:85%}
+.bar{flex-wrap:wrap;gap:7px;margin:16px 0}.bar button{padding:5px 10px;font-size:14px}
+#approval{margin:0 0 16px;background:#fff3db;color:#64430c}#path{font:13px/1.7 monospace;color:#006559}
+</style>
+<main>
+<header><div><small>售后工作台　 /　{{mode}}</small><h1>工业相机售后助手</h1></div><button id="reset">新会话</button></header>
+<section>
+<small>仅使用模拟数据。deepseek 模式会将问题发送给外部模型，请勿输入真实设备或客户信息。</small>
+<div id="thread" role="log"><div class="row">请描述故障，或选择下方示例。提供设备编号后，我会匹配对应的型号和固件。</div></div>
+<div id="path"></div>
+<div class="bar"><button>CAM-1001 相机黑屏</button><button>CAM-1002 外触发无图</button><button>还在保修期吗</button><button>申请报修</button></div>
+<button id="approval" hidden>核对无误，确认创建模拟工单</button>
+<form><input id="msg" required maxlength="360" aria-label="输入问题" placeholder="输入设备编号或故障现象"><button class="primary">发送</button></form>
+</section>
+<small>同型号不同版本可用 CAM-1001、CAM-1002 对照。CAM-2001 为另一型号，CAM-3001 暂无匹配手册。</small>
+</main>
+<script>
+const $=id=>document.getElementById(id), msg=$('msg'), submit=$('approval')
+let sid=null,draft=null,busy=false
+function line(text,user=false){
+ const e=document.createElement('div'); e.className=user?'row user':'row';e.textContent=text;$('thread').append(e)
+}
+async function act(confirming=false){
+ const question=msg.value.trim()
+ if(busy||(!confirming&&!question))return
+ busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ if(!confirming){line(question,true);msg.value=''}
+ $('path').textContent='正在查询…'
+ try{
+  const body=confirming?{session_id:sid,draft_id:draft.id}:{session_id:sid,message:question}
+  const res=await fetch(confirming?'/confirm':'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const r=await res.json()
+  if(!res.ok)throw new Error(typeof r.detail==='string'?r.detail:'请核对输入。')
+  if(confirming){line('模拟工单已创建　'+r.ticket_id);$('path').textContent='';draft=null}
+  else{
+   sid=r.session_id;draft=r.draft;line(r.answer)
+   $('path').textContent=(r.asset?[r.asset.serial,r.asset.model,r.asset.version].join(' / ')+' · ':'')+r.trace.join(' → ')
+  }
+ }catch(e){line(e.message);$('path').textContent=''}
+ finally{
+  submit.hidden=!draft;busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)
+  msg.focus();msg.scrollIntoView({block:'nearest'})
+ }
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();act()}
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{msg.value=b.textContent;act()})
+submit.onclick=()=>act(true);$('reset').onclick=()=>location.reload()
+</script></html>
