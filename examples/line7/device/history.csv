@@ -1,0 +1,5 @@
+time,device,event,text
+2026-04-10 10:00:00,CAM-A,WRITE_FAIL,此前临时卷配额耗尽出现 ENOSPC。需核对故障时刻实际可用空间和配额。
+2026-04-10 11:00:00,CAM-A,RX_TIMEOUT,上次丢包与多相机抢占有关。
+2026-04-11 12:10:00,CAM-B,READ_FAIL,此相机重装驱动后恢复。
+2026-05-12 12:10:00,CAM-A,WRITE_FAIL,事后才记录的处理结果。

@@ -35,6 +35,11 @@ def markdown(r):
            "## 1. 哪些调用可能受影响", "",
            f"新版本包含 {g['nodes']} 个函数定义和 {g['calls']} 条已解析的内部直接调用。"
            "下列路径包含旧版及新版的潜在影响，每个节点只保留一条最短路径。",""]
+    if r.get("inputs"):
+        out[0] = "# C++ 代码评审"
+        labels = dict(before="修改前",after="修改后",context="参考资料",files="读取文件",repo="Git 仓库")
+        out[5:5] = [""] + [f"- {labels[k]}　{clean('、'.join(v) if isinstance(v,list) else v)}"
+                            for k,v in r["inputs"].items()]
     out += ["可能受影响的源文件　"+"、".join(map(clean,g["affected_files"])), ""]
     out += ["- "+" → ".join(map(clean,p)) for p in g["paths"][:40]]
     out += ["","完整变更见 [diff.patch](diff.patch)，调用图见 [graph.mmd](graph.mmd)。","",
@@ -42,13 +47,14 @@ def markdown(r):
             f"架构约束中匹配 {len(d['matched'])}/{len(d['declared'])} 条直接调用。"
             "调用关系一致仍需检查条件逻辑。",""]
     out += ["- 未匹配调用　"+clean(a)+" → "+clean(b) for a,b in d["missing"]]
-    out += ["- 相关日志　"+clean(json.dumps(row,ensure_ascii=False)) for row in e["logs"]]
+    out += ["- 相关日志　"+(clean(row["id"])+"　"+clean(row["text"]) if row.get("text") else
+                         clean(json.dumps(row,ensure_ascii=False))) for row in e["logs"]]
     out += ["",f"检索使用 {h['method']}，向量维度 {h.get('dimension',0)}，缓存命中 {h['cached']} 项。",""]
     out += [f"- {clean(hit['id'])}　BM25 {hit['bm25']}　cos {hit['cosine']}　"
             f"融合分 {hit['score']}　{clean(hit['text'])}" for hit in h["hits"]]
     out += ["","## 3. 模型意见",""]
     if model["status"]=="ok":
-        out += ["以下保留模型原话，生成时尚未执行测试。最终行为见第 4 节。",""]
+        out += ["模型只提出待验证的意见。是否执行了测试，见第 4 节。",""]
         out += [f"- {title2}　{clean(model[k])}" for k,title2 in [
             ("risk","风险"),("reason","依据"),("evidence","引用"),("suggestion","设计建议"),("test","测试建议")]]
         if model["case"]:

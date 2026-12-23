@@ -83,6 +83,9 @@ def analyze(root, snapshot, include=(), defines=()):
         f = combined[key]
         return f"{f['file']}:{f['line']} {f['signature']}"
     functions = sorted({combined[k]["name"] for k in paths})
+    # Downstream operations can fail even when their own source is unchanged.
+    callees = {combined[y]["name"] for x,y in old_edges | new_edges if x in changed}
+    log_symbols = sorted(set(functions) | callees)
     changes = [dict(label=label(k), before=old.get(k, {}).get("text", "")[:5000],
                     after=new.get(k, {}).get("text", "")[:5000]) for k in sorted(changed)]
     cautions = sorted(set(a+b))[:20]
@@ -90,7 +93,7 @@ def analyze(root, snapshot, include=(), defines=()):
         cautions.append("头文件变更可能经宏或模板传播，需用完整构建复核。")
     if not changed:
         cautions.append("没有定位到变化的函数，不能据此排除风险。")
-    return dict(changes=changes, symbols=functions, errors=cautions,
+    return dict(changes=changes, symbols=functions, log_symbols=log_symbols, errors=cautions,
                 affected_files=sorted({combined[k]["file"] for k in paths}),
                 paths=[[label(k) for k in path] for path in paths.values()],
                 nodes=len(new), calls=len(new_edges),
@@ -101,17 +104,32 @@ def analyze(root, snapshot, include=(), defines=()):
 
 def match_logs(lines, symbols):
     hits = []
-    for line in lines.splitlines():
+    names = set(symbols)
+    for index, line in enumerate(lines.splitlines(), 1):
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(row, dict) or row.get("symbol") not in symbols:
+        if not isinstance(row, dict):
+            continue
+        message = row.get("text") or row.get("message") or ""
+        message = message if isinstance(message, str) else ""
+        symbol = row.get("symbol")
+        if isinstance(symbol, str) and symbol:
+            name = symbol.split("(")[0].split("::")[-1].strip()
+        else:
+            name = next((w for w in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", message) if w in names), None)
+        if name not in names:
             continue
         record = {k: row[k] for k in ("id","symbol","part","activePart","replyGen","activeGen","painted","ms")
                   if k in row and isinstance(row[k], (str, int, bool))}
+        record.setdefault("symbol", name)
+        if message:
+            record["text"] = message[:260]
+        if not isinstance(record.get("id"), str) or not 0 < len(record["id"]) <= 100:
+            record["id"] = f"events.jsonl:{index}"
         if row.get("painted") is True and all(type(row.get(k)) is int for k in
                                               ("part","activePart","replyGen","activeGen")):
             record["conflict"] = row["part"] != row["activePart"] or row["replyGen"] != row["activeGen"]

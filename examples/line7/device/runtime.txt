@@ -1,0 +1,10 @@
+2026-05-10 23:55:00 [CAM-A] [WRITE_FAIL] persistImage frame=407 old disk warning
+2026-05-10 23:59:56 [CAM-A] [FRAME_OK] captureDone frame=428 bytes=4096000
+2026-05-10 23:59:58 [CAM-A] [READY] handleFrame frame=428 markAvailable
+2026-05-10 23:59:59 [CAM-B] [RX_TIMEOUT] captureDone frame=428 丢包，等待超时
+2026-05-11 00:00:01 [CAM-A] [WRITE_FAIL] persistImage frame=428 ENOSPC 临时卷空间不足
+2026-05-11 00:00:02 [CAM-A] [PENDING] handleFrame frame=428 keepPending
+2026-05-11 00:00:03 [CAM-A] [READ_FAIL] openPreview frame=428 文件不存在
+2026-05-11 00:00:06 [CAM-A] [FRAME_OK] captureDone frame=429 bytes=4096000
+2026-05-11 00:00:07 [CAM-A] [WRITE_OK] persistImage frame=429 ok
+2026-05-11 00:01:00 [CAM-A] [WRITE_OK] persistImage frame=428 retry ok

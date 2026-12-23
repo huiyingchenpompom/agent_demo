@@ -7,7 +7,7 @@ import httpx
 from langgraph.graph import StateGraph, START, END
 from aftercare.planner import PlanError
 from local_ai.trace import capture
-from . import knowledge, model, analysis, repository, runner
+from . import knowledge, model, analysis, repository, runner, local
 
 
 class State(TypedDict, total=False):
@@ -51,22 +51,35 @@ def reconcile(review, tests):
 
 
 def run(*, repo=None, base="HEAD^", head="HEAD", scenario="regression", mode="offline",
-        dense=False, cache=":memory:", include=(), defines=()):
+        dense=False, cache=":memory:", include=(), defines=(), before=None, after=None, context=None):
     if mode not in {"ollama","offline"} or scenario not in {"regression","fixed"}:
         raise ValueError("Invalid review options")
     start = monotonic()
-    demo = repo is None
+    if (before is None) != (after is None) or (repo is not None and before is not None):
+        raise ValueError("请选择 Git 仓库，或同时指定修改前、修改后两份代码。")
+    demo = repo is None and before is None
+    if demo and context is not None:
+        raise ValueError("外部资料必须搭配自己的代码，不能混用练习项目。")
+    inputs = {}
     with TemporaryDirectory(prefix="review-") as temp, capture() as trace:
         root = Path(temp)
 
         def collect(s):
-            path = repository.fixture(root,scenario) if demo else Path(repo).resolve(strict=True)
-            snap = repository.compare(path,base,head,root)
+            if before is not None:
+                snap = local.compare(before, after, root)
+                inputs.update(before=str(Path(before).resolve()), after=str(Path(after).resolve()))
+            else:
+                path = repository.fixture(root,scenario) if demo else Path(repo).resolve(strict=True)
+                snap = repository.compare(path,base,head,root)
+                if not demo:
+                    inputs.update(repo=str(path))
+            if context is not None:
+                inputs.update(context=str(Path(context).resolve()), files=local.attach(snap, context))
             graph = analysis.analyze(root,snap,include,defines)
             warnings = list(graph["errors"])
-            if len(snap["diff"]) > 1700:
+            if mode == "ollama" and len(snap["diff"]) > 1700:
                 warnings.append("模型只读取 diff 前 1700 个字符，请人工检查完整补丁。")
-            if len(graph["paths"]) > 3 or any(len(p)>4 for p in graph["paths"]):
+            if mode == "ollama" and (len(graph["paths"]) > 3 or any(len(p)>4 for p in graph["paths"])):
                 warnings.append("模型只读取前 3 条路径的前 4 个节点，完整结果见 JSON。")
             return dict(snap=snap,graph=graph,warnings=warnings)
 
@@ -88,7 +101,11 @@ def run(*, repo=None, base="HEAD^", head="HEAD", scenario="regression", mode="of
             name,graph,files = s["action"],s["graph"],s["snap"]["new"]
             warnings = s["warnings"]
             if name=="logs":
-                data = analysis.match_logs(files.get("review_context/events.jsonl",""),graph["symbols"])
+                data = analysis.match_logs(files.get("review_context/events.jsonl",""),graph.get("log_symbols", graph["symbols"]))
+                if not demo and not data:
+                    warnings = [*warnings,"没有匹配到受影响函数的日志。请在日志中保留函数名，或使用 events.jsonl 指定 symbol。"]
+                if mode == "ollama" and len(data) > 3:
+                    warnings = [*warnings,"模型只能看到前三条匹配日志，建议先按时间和请求号截取。"]
             elif name=="design":
                 data = analysis.design_check(files.get("review_context/calls.mmd",""),graph["edges"])
             elif name=="history":
@@ -140,6 +157,6 @@ def run(*, repo=None, base="HEAD^", head="HEAD", scenario="regression", mode="of
         snap = s.pop("snap")
         s.pop("action")
         s.update({k:snap[k] for k in ("base","head","changed","diff")})
-        return dict(**s, check=reconcile(s["review"],s["tests"]),
+        return dict(**s, inputs=inputs, check=reconcile(s["review"],s["tests"]),
                     scenario=scenario if demo else "external", mode=mode, trace=trace,
                     ms=round(1000*(monotonic()-start)))

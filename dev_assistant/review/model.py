@@ -9,7 +9,7 @@ from local_ai.client import HOST
 from local_ai.trace import record
 
 TOOLS = {
-    "logs":tool("logs", "核对运行时的工件号、调用点和查询代次。"),
+    "logs":tool("logs", "按函数名核对运行日志中的异常、调用点和业务标识。"),
     "design":tool("design", "对照架构图预期的函数调用和实际调用关系。"),
     "history":tool("history", "检索历史缺陷、需求、设计与编程规范。"),
 }
@@ -52,6 +52,10 @@ def assess(packet, allowed, demo):
               "以改动后的行为为准，历史日志只说明过去。区分修复与引入问题。"
               "中文写明 risk、reason、evidence(单个允许的证据ID)、suggestion、test。"
               "没有证据时标 uncertain，不能声称已执行测试。 /no_think")
+    if not demo:
+        system += (" diff 减号是旧代码，加号是新代码。用一句话说清具体条件变化、触发场景和后果。"
+                   "优先用 standard 对照新旧代码，若新增明确违反约束的路径则 risk=regression，引用对应规范。"
+                   "推演失败分支，在 test 中写明函数返回什么、哪些调用不应发生。不要捏造参数。")
     if demo:
         system += (" diff 中减号行是旧实现、加号行是新实现。只比较两行代码与 UI-7 的一致性。"
                    "如果引入违反就选 regression，恢复约束选 no_clear_regression。"

@@ -1,5 +1,15 @@
 # 工业相机售后与研发 Agent 实验室
 
+**先用自己的数据跑一次**　Windows 环境准备好后双击 [用我的数据.cmd](用我的数据.cmd)，或在项目根目录执行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.workspace`。[一步一步替换代码、日志和数据](docs/换成自己的代码和日志.md) · [跨午夜的写入异常案例](examples/line7/device/runtime.txt)。
+
+| 任务 | 练习 / 自己的输入 | 放到 `.local\我的数据` 下的文件 |
+|---|---|---|
+| 直接问本机 Qwen | 1 / 4 | `llm\input.txt` |
+| 按设备、时间和帧查日志 | 2 / 5 | `device\query.json` + `device\runtime.txt` 或 `device\logs.csv` |
+| 对比两版 C++ | 3 / 6 | `review\before` 和 `review\after`，日志和规范放进 `review\context` |
+
+新入口只支持本机 Ollama 和离线分析。仅使用已获授权、已脱敏的资料。请勿把私人数据放进 examples。输入与报告默认留在 Git 忽略的 `.local` 中。
+
 **C++ 提交评审**　[从 Git 到回归报告](dev_assistant/review/README.md) · [CPU 微调实验](dev_assistant/review/training/README.md)。运行 `.\.venv\Scripts\python.exe -X utf8 -m dev_assistant.review --mode ollama --dense`。仅内置示例执行 C++，外部仓库只读分析。
 
 **黑屏实验**　[数据从哪里来，怎么查到第一个全零环节](docs/同帧黑屏实验.md)。运行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.lesson 1002-11 --mode ollama`。换成 `1002-14` 观察帧号对不上时的停止行为。

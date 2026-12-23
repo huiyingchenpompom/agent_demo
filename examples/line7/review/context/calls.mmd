@@ -1,0 +1,6 @@
+graph TD
+captureDone --> drainQueue
+drainQueue --> handleFrame
+handleFrame --> persistImage
+handleFrame --> markAvailable
+handleFrame --> keepPending
