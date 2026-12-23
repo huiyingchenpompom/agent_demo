@@ -1,0 +1,675 @@
+[
+  {
+    "case": "camera-10",
+    "passed": true,
+    "expected": "complete",
+    "required": [
+      "L10",
+      "C10",
+      "G2-04"
+    ],
+    "ms": 6407,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "read_config",
+          "search_history",
+          "search_manual"
+        ],
+        "action": "read_config",
+        "tokens_in": 298,
+        "tokens_out": 11,
+        "ms": 4125
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "search_history",
+          "search_manual"
+        ],
+        "action": "search_history",
+        "tokens_in": 326,
+        "tokens_out": 11,
+        "ms": 2203
+      }
+    ],
+    "result": "complete",
+    "reads": [
+      [
+        "read_logs",
+        [
+          "L10"
+        ]
+      ],
+      [
+        "read_config",
+        [
+          "C10"
+        ]
+      ],
+      [
+        "search_history",
+        [
+          "H10"
+        ]
+      ],
+      [
+        "search_manual",
+        [
+          "G2-01"
+        ]
+      ],
+      [
+        "refine_manual",
+        [
+          "G2-04"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "camera-14",
+    "passed": true,
+    "expected": "complete",
+    "required": [
+      "L14",
+      "H14",
+      "G2-02"
+    ],
+    "ms": 4421,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "search_history",
+          "read_config",
+          "search_manual"
+        ],
+        "action": "search_history",
+        "tokens_in": 298,
+        "tokens_out": 11,
+        "ms": 1718
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "read_config",
+          "search_manual"
+        ],
+        "action": "read_config",
+        "tokens_in": 326,
+        "tokens_out": 11,
+        "ms": 2079
+      }
+    ],
+    "result": "complete",
+    "reads": [
+      [
+        "read_logs",
+        [
+          "L14"
+        ]
+      ],
+      [
+        "search_history",
+        [
+          "H14"
+        ]
+      ],
+      [
+        "read_config",
+        [
+          "C14"
+        ]
+      ],
+      [
+        "search_manual",
+        [
+          "G2-01"
+        ]
+      ],
+      [
+        "refine_manual",
+        [
+          "G2-02"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "camera-16",
+    "passed": true,
+    "expected": "conflict",
+    "required": [
+      "L16",
+      "C16"
+    ],
+    "ms": 3329,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "read_config",
+          "search_history",
+          "search_manual"
+        ],
+        "action": "read_config",
+        "tokens_in": 290,
+        "tokens_out": 11,
+        "ms": 2531
+      }
+    ],
+    "result": "conflict",
+    "reads": [
+      [
+        "read_logs",
+        [
+          "L16"
+        ]
+      ],
+      [
+        "read_config",
+        [
+          "C16"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "camera-23",
+    "passed": true,
+    "expected": "no_logs",
+    "required": [],
+    "ms": 46,
+    "calls": [],
+    "result": "no_logs",
+    "reads": [
+      [
+        "read_logs",
+        []
+      ]
+    ]
+  },
+  {
+    "case": "qt-late",
+    "passed": true,
+    "expected": "stale",
+    "required": [
+      "Q1",
+      "V2"
+    ],
+    "ms": 11000,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "queries",
+          "paints",
+          "frames"
+        ],
+        "action": "frames",
+        "tokens_in": 160,
+        "tokens_out": 10,
+        "ms": 3282
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "queries",
+          "paints"
+        ],
+        "action": "queries",
+        "tokens_in": 145,
+        "tokens_out": 10,
+        "ms": 2500
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "paints"
+        ],
+        "action": "paints",
+        "tokens_in": 227,
+        "tokens_out": 11,
+        "ms": 5218
+      }
+    ],
+    "result": "stale",
+    "reads": [
+      [
+        "frames",
+        []
+      ],
+      [
+        "queries",
+        [
+          "Q1",
+          "Q2"
+        ]
+      ],
+      [
+        "paints",
+        [
+          "V1",
+          "V2"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "qt-aligned",
+    "passed": true,
+    "expected": "aligned",
+    "required": [
+      "Q2",
+      "V1"
+    ],
+    "ms": 7579,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "queries",
+          "paints",
+          "frames"
+        ],
+        "action": "queries",
+        "tokens_in": 161,
+        "tokens_out": 10,
+        "ms": 3422
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "paints",
+          "frames"
+        ],
+        "action": "frames",
+        "tokens_in": 242,
+        "tokens_out": 10,
+        "ms": 2110
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "paints"
+        ],
+        "action": "paints",
+        "tokens_in": 228,
+        "tokens_out": 11,
+        "ms": 2047
+      }
+    ],
+    "result": "aligned",
+    "reads": [
+      [
+        "queries",
+        [
+          "Q1",
+          "Q2"
+        ]
+      ],
+      [
+        "frames",
+        []
+      ],
+      [
+        "paints",
+        [
+          "V1"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "qt-camera",
+    "passed": true,
+    "expected": "frame_mismatch",
+    "required": [
+      "F10",
+      "F11"
+    ],
+    "ms": 2484,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "queries",
+          "paints",
+          "frames"
+        ],
+        "action": "frames",
+        "tokens_in": 162,
+        "tokens_out": 10,
+        "ms": 2484
+      }
+    ],
+    "result": "frame_mismatch",
+    "reads": [
+      [
+        "frames",
+        [
+          "F10",
+          "F11"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "qt-missing",
+    "passed": true,
+    "expected": "missing",
+    "required": [],
+    "ms": 8516,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "queries",
+          "paints",
+          "frames"
+        ],
+        "action": "frames",
+        "tokens_in": 159,
+        "tokens_out": 10,
+        "ms": 2562
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "queries",
+          "paints"
+        ],
+        "action": "queries",
+        "tokens_in": 144,
+        "tokens_out": 10,
+        "ms": 2813
+      },
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "paints"
+        ],
+        "action": "paints",
+        "tokens_in": 127,
+        "tokens_out": 11,
+        "ms": 3141
+      }
+    ],
+    "result": "missing",
+    "reads": [
+      [
+        "frames",
+        []
+      ],
+      [
+        "queries",
+        []
+      ],
+      [
+        "paints",
+        []
+      ]
+    ]
+  },
+  {
+    "case": "sn-backend",
+    "passed": true,
+    "expected": "wrong_response",
+    "required": [
+      "D1",
+      "T2"
+    ],
+    "ms": 2328,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "inspect_join",
+          "inspect_paint"
+        ],
+        "action": "inspect_join",
+        "tokens_in": 150,
+        "tokens_out": 11,
+        "ms": 2328
+      }
+    ],
+    "result": "wrong_response",
+    "first": "inspect_join",
+    "reads": [
+      [
+        "history",
+        [
+          "T1",
+          "T2"
+        ]
+      ],
+      [
+        "target",
+        [
+          "D1"
+        ]
+      ],
+      [
+        "api",
+        [
+          "T2"
+        ]
+      ],
+      [
+        "inspect_join",
+        [
+          "T2"
+        ]
+      ]
+    ],
+    "observation": "接口返回错误，目标是 T1，实际返回 T2。",
+    "target_defects": [
+      "D1"
+    ],
+    "response_defects": [],
+    "render_trace": null
+  },
+  {
+    "case": "sn-ui",
+    "passed": true,
+    "expected": "stale_ui",
+    "required": [
+      "V3"
+    ],
+    "ms": 1891,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "inspect_join",
+          "inspect_paint"
+        ],
+        "action": "inspect_paint",
+        "tokens_in": 150,
+        "tokens_out": 11,
+        "ms": 1891
+      }
+    ],
+    "result": "stale_ui",
+    "first": "inspect_paint",
+    "reads": [
+      [
+        "history",
+        [
+          "T1",
+          "T2"
+        ]
+      ],
+      [
+        "target",
+        [
+          "D1"
+        ]
+      ],
+      [
+        "api",
+        [
+          "T1"
+        ]
+      ],
+      [
+        "inspect_paint",
+        [
+          "V2",
+          "V3"
+        ]
+      ]
+    ],
+    "observation": "接口返回正确，目标是 T1，实际返回 T1。",
+    "target_defects": [
+      "D1"
+    ],
+    "response_defects": [
+      "D1"
+    ],
+    "render_trace": [
+      [
+        "V2",
+        "T1",
+        8,
+        8
+      ],
+      [
+        "V3",
+        "T2",
+        7,
+        8
+      ]
+    ]
+  },
+  {
+    "case": "sn-aligned",
+    "passed": true,
+    "expected": "aligned",
+    "required": [
+      "V2"
+    ],
+    "ms": 1437,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "inspect_join",
+          "inspect_paint"
+        ],
+        "action": "inspect_paint",
+        "tokens_in": 150,
+        "tokens_out": 11,
+        "ms": 1437
+      }
+    ],
+    "result": "aligned",
+    "first": "inspect_paint",
+    "reads": [
+      [
+        "history",
+        [
+          "T1",
+          "T2"
+        ]
+      ],
+      [
+        "target",
+        [
+          "D1"
+        ]
+      ],
+      [
+        "api",
+        [
+          "T1"
+        ]
+      ],
+      [
+        "inspect_paint",
+        [
+          "V2"
+        ]
+      ]
+    ],
+    "observation": "接口返回正确，目标是 T1，实际返回 T1。",
+    "target_defects": [
+      "D1"
+    ],
+    "response_defects": [
+      "D1"
+    ],
+    "render_trace": [
+      [
+        "V2",
+        "T1",
+        8,
+        8
+      ]
+    ]
+  },
+  {
+    "case": "sn-missing",
+    "passed": true,
+    "expected": "insufficient",
+    "required": [],
+    "ms": 1109,
+    "calls": [
+      {
+        "model": "qwen3:4b",
+        "menu": [
+          "inspect_join",
+          "inspect_paint"
+        ],
+        "action": "inspect_paint",
+        "tokens_in": 150,
+        "tokens_out": 11,
+        "ms": 1109
+      }
+    ],
+    "result": "insufficient",
+    "first": "inspect_paint",
+    "reads": [
+      [
+        "history",
+        [
+          "T1",
+          "T2"
+        ]
+      ],
+      [
+        "target",
+        [
+          "D1"
+        ]
+      ],
+      [
+        "api",
+        [
+          "T1"
+        ]
+      ],
+      [
+        "inspect_paint",
+        []
+      ],
+      [
+        "inspect_join",
+        [
+          "T1",
+          "D1"
+        ]
+      ]
+    ],
+    "observation": "接口返回正确，目标是 T1，实际返回 T1。",
+    "target_defects": [
+      "D1"
+    ],
+    "response_defects": [
+      "D1"
+    ],
+    "render_trace": []
+  }
+]

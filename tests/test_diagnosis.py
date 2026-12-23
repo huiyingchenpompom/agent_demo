@@ -152,7 +152,10 @@ def test_ollama_loopback_only(db,monkeypatch):
         assert request.url.host == "127.0.0.1" and request.url.port == 11434
         assert "authorization" not in request.headers
         assert json.loads(request.content)["model"] == "qwen3:4b"
-        return response("search_manual" if "G1-01" not in request.content.decode() else "finish")
+        assert request.url.path == "/api/chat" and json.loads(request.content)["think"] is False
+        name = "search_manual" if "G1-01" not in request.content.decode() else "finish"
+        return httpx.Response(200, json={"done": True, "model": "qwen3:4b",
+            "done_reason": "stop", "message": {"content": json.dumps({"action": name})}})
     original = httpx.Client
     def client(**kwargs):
         assert not kwargs["trust_env"] and not kwargs["follow_redirects"]

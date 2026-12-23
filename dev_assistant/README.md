@@ -1,5 +1,7 @@
 # 开发提效 Agent　C++ / Qt 复检与画面错配排查
 
+**新增实验**　[历史详情为什么显示了最新一条](../local_ai/实测与案例.md) · [内存数据库与跨层排查](incident.py)。在项目根目录执行 `.\.venv\Scripts\python.exe -X utf8 -m dev_assistant.incident ui --mode ollama`。把 `ui` 换成 `backend`、`aligned`、`missing`，观察接口、绘制证据和停止条件。
+
 [返回入口](../README.md) · [可执行原型](__main__.py) · [四份合成记录](examples.json) · [本地模型方案](../local_ai/README.md)
 
 ## 为什么做这个

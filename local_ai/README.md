@@ -1,5 +1,7 @@
 # 从零搭建本地 AI　Windows 与 Ollama
 
+**已完成的实验**　[运行记录、复杂案例和复测命令](实测与案例.md) · [受限动作客户端](client.py)。已安装时从第 4 节开始。
+
 [回到三个实验入口](../README.md) · [本机工具探测器](./__main__.py) · [模型适配代码](../aftercare/planner.py)
 
 目标是让同一套 Python 业务逻辑在没有云端 API Key 的情况下调用本机语言模型。先运行现成的开放权重模型，再考虑评估、知识库和微调。训练一个通用基座模型还需要语料授权、清洗、分词、分布式训练、对齐和评测，不属于这次桌面部署。
@@ -55,7 +57,7 @@ $env:AFTERCARE_MODE = 'ollama'
 & $py -X utf8 -m local_ai
 ```
 
-`local_ai` 先读模型列表，再向 `/v1/chat/completions` 发一个两选一请求。问题是“只查设备保修日期”。验收要求出现 `lookup_warranty`，且只返回一个无参数工具调用。能聊天不代表能正确选工具。[Ollama 兼容接口](https://docs.ollama.com/api/openai-compatibility) · [工具调用](https://docs.ollama.com/capabilities/tool-calling)
+`local_ai` 先读模型列表，再向 `/api/chat` 发一个两选一请求。问题是“只查设备保修日期”。验收要求返回唯一的 `action` 值 `lookup_warranty`。本地使用 [Ollama 结构化输出](https://docs.ollama.com/capabilities/structured-outputs) 约束动作，工具由 Python 执行。原生 [工具调用](https://docs.ollama.com/capabilities/tool-calling) 采用另一种回包格式。
 
 探测通过后，以下三个命令分别验证诊断、研发助手和网页。前两个 CLI 默认离线，需显式指定 `--mode ollama`。最后一个在当前终端驻留，按 Ctrl+C 退出。
 
@@ -74,7 +76,7 @@ $env:AFTERCARE_MODE = 'ollama'
 | 找不到 ollama | 安装后新开终端并用 `Get-Command ollama` 检查 |
 | 10061 连接被拒 | 检查托盘、服务进程和 11434。不要先重装 Python |
 | 标签不存在 | 对照 `ollama list` 和 `AFTERCARE_LOCAL_MODEL`，本项目限制两个本地标签 |
-| 普通对话成功但诊断 503 | 核对是否返回恰好一个 tool_call，参数能否解析，是否选择了本轮提供的动作。先跑探测，再看多步样本 |
+| 普通对话成功但诊断 503 | 核对服务端模型标签、是否正常生成结束、是否返回仅含 action 的 JSON，以及动作是否在本轮菜单中。先跑探测，再看多步样本 |
 | 第一轮慢、进程内存高 | 先预热 4B，关掉闲置模型，缩短输入。用 `ollama ps` 检查。同步请求设置了超时，模型可能来不及返回 |
 | 按钮仍然显示 offline | 重新启动当前窗口中的 uvicorn。修改变量不会改变已运行进程的配置 |
 
@@ -86,4 +88,4 @@ $env:AFTERCARE_MODE = 'ollama'
 
 先积累无图、外触发、超时和无证据的独立题集。若问题出在召回，再为文档和查询添加本地 embedding，保留版本过滤和关键词路线。若问题出在工具选择，先精简工具描述和候选数量，分开记录“选错名称”和“参数无效”。有足够授权数据、固定评测集且轻量方法无效时，再比较微调方案。
 
-本仓库包含接入代码、回环请求模拟测试和本机探测脚本，不携带模型权重。真实速度和工具调用质量需要安装后在目标机器上实测。
+仓库包含接入代码、接口模拟测试、实测摘要及复跑工具，不携带模型权重。速度和动作选择可能随系统负载、模型版本变化。

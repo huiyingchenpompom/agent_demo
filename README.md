@@ -1,5 +1,7 @@
 # 工业相机售后与研发 Agent 实验室
 
+**实测入口**　[Qwen3 4B 两个 Agent 的运行记录与对照实验](local_ai/实测与案例.md) · [按 SN 追查错误缺陷](dev_assistant/incident.py) · [复跑检查](local_ai/verify.py)。本地模式用受限 JSON 选择工具名，由 Python 读取合成证据。
+
 | 方向 | 入口 | 可以验证什么 |
 |---|---|---|
 | 工业设备售后 | [主动诊断代码](aftercare/diagnosis/) · [源码讲解](docs/主动故障诊断.md) · [诊断面试题](docs/主动诊断与工程面试.md) | 用模拟日志改变下一步，查配置、历史故障和手册，按证据停止 |
