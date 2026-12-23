@@ -1,0 +1,14 @@
+{"group":"preview","split":"train","rule":"require id and generation","code":"id==active && gen==current","label":"A"}
+{"group":"preview","split":"train","rule":"require id and generation","code":"id==active","label":"B"}
+{"group":"frame","split":"train","rule":"match camera and frame","code":"camera==current","label":"B"}
+{"group":"frame","split":"train","rule":"match camera and frame","code":"camera==current && frame==seq","label":"A"}
+{"group":"account","split":"train","rule":"require owner and region","code":"owner==current && region==local","label":"A"}
+{"group":"account","split":"train","rule":"require owner and region","code":"region==local","label":"B"}
+{"group":"job","split":"train","rule":"same task and version","code":"version==active","label":"B"}
+{"group":"job","split":"train","rule":"same task and version","code":"task==selected && version==active","label":"A"}
+{"group":"packet","split":"test","rule":"match source and counter","code":"source==input && counter==now","label":"A"}
+{"group":"packet","split":"test","rule":"match source and counter","code":"source==input","label":"B"}
+{"group":"cache","split":"test","rule":"match key and epoch","code":"epoch==active","label":"B"}
+{"group":"cache","split":"test","rule":"match key and epoch","code":"epoch==active && key==requested","label":"A"}
+{"group":"cache","split":"test","rule":"match key and epoch","code":"key==requested || epoch==active","label":"B"}
+{"group":"packet","split":"test","rule":"match source only","code":"source==input","label":"A"}

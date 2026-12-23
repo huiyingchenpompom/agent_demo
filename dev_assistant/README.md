@@ -1,5 +1,7 @@
 # 开发提效 Agent　C++ / Qt 复检与画面错配排查
 
+**从提交开始排查**　[代码评审子模块](review/README.md) 使用 Git、libclang、LangGraph、BM25、向量检索和本地模型。可对比修复前后、生成测试并运行。下文的 `python -m dev_assistant` 仍是独立的早期日志实验。
+
 **新增实验**　[历史详情为什么显示了最新一条](../local_ai/实测与案例.md) · [内存数据库与跨层排查](incident.py)。在项目根目录执行 `.\.venv\Scripts\python.exe -X utf8 -m dev_assistant.incident ui --mode ollama`。把 `ui` 换成 `backend`、`aligned`、`missing`，观察接口、绘制证据和停止条件。
 
 [返回入口](../README.md) · [可执行原型](__main__.py) · [四份合成记录](examples.json) · [本地模型方案](../local_ai/README.md)

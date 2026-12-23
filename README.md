@@ -1,5 +1,7 @@
 # 工业相机售后与研发 Agent 实验室
 
+**C++ 提交评审**　[从 Git 到回归报告](dev_assistant/review/README.md) · [CPU 微调实验](dev_assistant/review/training/README.md)。运行 `.\.venv\Scripts\python.exe -X utf8 -m dev_assistant.review --mode ollama --dense`。仅内置示例执行 C++，外部仓库只读分析。
+
 **黑屏实验**　[数据从哪里来，怎么查到第一个全零环节](docs/同帧黑屏实验.md)。运行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.lesson 1002-11 --mode ollama`。换成 `1002-14` 观察帧号对不上时的停止行为。
 
 **先跟一遍执行过程**　[两个 Agent 逐步调试](docs/两个Agent逐步调试.md)。从项目根目录运行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.lesson 1001-14 --mode ollama`，再把 `1001-14` 换成 `late`。去掉 `--mode ollama` 可对照纯规则路径。另有 `-m local_ai.attention` 的小型数值实验。
