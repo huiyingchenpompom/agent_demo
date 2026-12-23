@@ -37,7 +37,7 @@ function line(text,user=false){
  const e=document.createElement('div'); e.className=user?'row user':'row';e.textContent=text;$('thread').append(e)
 }
 function showSteps(data){
- const label={read_logs:'查日志',read_config:'查配置',search_history:'查历史案例',search_manual:'按原问题查手册',refine_manual:'按日志线索重查'}
+ const label={read_frame_stats:'查同帧像素',read_logs:'查日志',read_config:'查配置',search_history:'查历史案例',search_manual:'按原问题查手册',refine_manual:'按日志线索重查'}
  const box=document.createElement('div');box.className='diag'
  const title=document.createElement('strong')
  title.textContent='查询记录 · '+data.steps.length+' 步　'+({offline:'离线规则',deepseek:'DeepSeek',ollama:'Ollama'})['{{mode}}']

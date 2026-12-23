@@ -36,16 +36,29 @@ def check(seen):
     return None
 
 
+def candidates(issue, seen):
+    # For a table refresh, first reconcile request and paint evidence.
+    # Leave the frame tool available as a fallback if these don't resolve it.
+    pending = [name for name in TOOLS if name not in seen]
+    if any(word in issue for word in ("表格", "回调")) and not any(
+            word in issue for word in ("相机", "图像", "画面", "帧")):
+        pending = [name for name in pending if name != "frames"] or pending
+    return {name: TOOLS[name] for name in pending}
+
+
 def triage(case, mode="offline"):
     if mode not in ("offline", "ollama"):
         raise ValueError("Only offline and local models are allowed")
     seen = {}
     while len(seen) < len(TOOLS):
-        menu = {k: v for k, v in TOOLS.items() if k not in seen}
+        menu = candidates(case["failure"], seen)
         preferred = ["frames", "queries", "paints"] if "相机" in case["failure"] else list(TOOLS)
         default = next(k for k in preferred if k in menu)
         problem = json.dumps({"issue": case["failure"], "evidence": seen}, ensure_ascii=False)
-        name, _ = select([{"role":"user", "content":problem}], menu, (default, {}), mode, system=SYSTEM)
+        if len(menu) == 1:
+            name = next(iter(menu))
+        else:
+            name, _ = select([{"role":"user", "content":problem}], menu, (default, {}), mode, system=SYSTEM)
         if name not in menu:
             raise PlanError
         seen[name] = case[name]

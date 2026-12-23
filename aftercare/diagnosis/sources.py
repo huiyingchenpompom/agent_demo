@@ -1,8 +1,9 @@
-"""Four read-only data sources. All timestamps refer to one synthetic day."""
+"""Read-only data sources. All timestamps refer to one synthetic day."""
 import json
 from pathlib import Path
 
 from ..retrieval import search
+from .pixels import inspect
 
 DATA = json.loads(Path(__file__).with_name("fixtures.json").read_text("utf8"))
 
@@ -17,7 +18,7 @@ TOPICS = {
 
 def read_snapshot(table, serial, hour):
     return [{"id": r["id"], "text": r["text"],
-             **{k: r[k] for k in ("event", "mode") if k in r}}
+             **{k: r[k] for k in ("event", "mode", "frame") if k in r}}
             for r in DATA[table] if (r["serial"], r["hour"]) == (serial, hour)]
 
 
@@ -33,6 +34,9 @@ def observe(s, action):
     if action in ("read_logs", "read_config"):
         table = "logs" if action == "read_logs" else "configs"
         rows = read_snapshot(table, asset["serial"], hour)
+    elif action == "read_frame_stats":
+        logs = next(step["rows"] for step in s["steps"] if step["tool"] == "read_logs")
+        rows = inspect(asset["serial"], hour, logs[0]["frame"])
     elif action == "search_history":
         rows = search_history(asset, s["event"])
     elif action in ("search_manual", "refine_manual"):

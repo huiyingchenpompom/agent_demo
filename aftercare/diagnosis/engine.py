@@ -14,6 +14,7 @@ MAX_READS = 5
 SECONDS = 60
 INTENT = re.compile(r"诊断|排查|查(?:一下)?日志|分析.{0,8}(?:故障|原因|掉帧|丢帧|黑屏)|为什么.{0,8}(?:掉帧|丢帧|黑屏|无图)")
 DESCRIPTIONS = {
+    "read_frame_stats": "核对同一帧采集、格式转换、预览回读的像素摘要。",
     "read_config": "查该设备在故障时段的配置快照。触发不一致时优先核对。",
     "search_history": "按日志事件、型号和固件查旧案例。超时可先比较历史。",
     "search_manual": "按用户原始描述在该设备适用手册中检索。",
@@ -70,6 +71,9 @@ def available(s):
     done = {x["tool"] for x in s["steps"]}
     event = s["event"]
     if event == "FRAME_OK":
+        logs = result_for(s, "read_logs")
+        if len(logs) == 1 and "frame" in logs[0] and "read_frame_stats" not in done:
+            return ["read_frame_stats"]
         preferences = ["search_manual", "read_config"]
     elif event == "RX_TIMEOUT":
         preferences = ["search_history", "read_config", "search_manual"]
@@ -95,12 +99,23 @@ def available(s):
 def guard(s):
     if time.monotonic() >= s["deadline"]:
         return "timeout"
+    # A coarse time bucket can contain more than one failure. Row order
+    # must never decide which symptom gets a diagnosis.
+    events = {r.get("event") for r in result_for(s, "read_logs")}
+    if len(events) > 1:
+        return "mixed_events"
     if not s["event"]:
         return "no_logs"
     if s["event"] not in TOPICS:
         return "unknown_event"
+    if any(step["tool"] == "read_frame_stats" for step in s["steps"]):
+        rows = result_for(s, "read_frame_stats")
+        if not rows or rows[0]["finding"] in ("unaligned", "invalid_layout"):
+            return "frame_unavailable"
+    config = result_for(s, "read_config")
+    if len({r.get("mode") for r in config}) > 1:
+        return "mixed_config"
     if s["event"] == "TRIGGER_GAP":
-        config = result_for(s, "read_config")
         if not config and any(step["tool"] == "read_config" for step in s["steps"]):
             return "missing_config"
         if config and config[0]["mode"] != "external":
@@ -151,6 +166,9 @@ DIRECTIONS = {
     "LINK_DOWN": "存在断连记录。建议先核对连接与枚举记录。",
 }
 STOPS = {
+    "frame_unavailable": "无法完成同帧比较，先补齐对应帧及格式信息，暂停归因。",
+    "mixed_events": "同一小时有不同故障事件，无法确定先后和因果。请补充更细时间的日志或转人工核对。",
+    "mixed_config": "同一小时出现不同采集模式，请先核对配置变更时间，暂停归因。",
     "missing_config": "触发记录缺少同一时段的配置，需补充快照后再判断。",
     "no_logs": "该时段无模拟日志。请核对设备与时间，无法据此排除故障。",
     "unknown_event": "日志事件未覆盖，请转人工核对。",
@@ -159,7 +177,7 @@ STOPS = {
     "budget": "已达到查询上限，证据不足，请转人工。",
     "insufficient": "未找到适用的手册证据，请补充故障现象或转人工。",
 }
-LABELS = {"read_logs": "日志", "read_config": "配置", "search_history": "历史参考",
+LABELS = {"read_frame_stats": "同帧统计", "read_logs": "日志", "read_config": "配置", "search_history": "历史参考",
           "search_manual": "原问题检索", "refine_manual": "改写检索"}
 
 
@@ -180,7 +198,10 @@ def report(s):
         doc = matched_manual(s)
         lines.append(f"手册 [{doc['id']}] {doc['title']}。{doc['text']}")
         evidence.append(doc)
-        lines.append("初步方向 · " + DIRECTIONS[s["event"]])
+        if result_for(s, "read_frame_stats"):
+            lines.append("以上手册是一般建议。同帧统计仅定位首个全零环节，不能单独证明根因。")
+        else:
+            lines.append("初步方向 · " + DIRECTIONS[s["event"]])
         if result_for(s, "search_history"):
             lines.append("历史案例仅供参考，无法证明本次根因。")
     else:

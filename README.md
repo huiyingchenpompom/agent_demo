@@ -1,5 +1,9 @@
 # 工业相机售后与研发 Agent 实验室
 
+**黑屏实验**　[数据从哪里来，怎么查到第一个全零环节](docs/同帧黑屏实验.md)。运行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.lesson 1002-11 --mode ollama`。换成 `1002-14` 观察帧号对不上时的停止行为。
+
+**先跟一遍执行过程**　[两个 Agent 逐步调试](docs/两个Agent逐步调试.md)。从项目根目录运行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.lesson 1001-14 --mode ollama`，再把 `1001-14` 换成 `late`。去掉 `--mode ollama` 可对照纯规则路径。另有 `-m local_ai.attention` 的小型数值实验。
+
 **实测入口**　[Qwen3 4B 两个 Agent 的运行记录与对照实验](local_ai/实测与案例.md) · [按 SN 追查错误缺陷](dev_assistant/incident.py) · [复跑检查](local_ai/verify.py)。本地模式用受限 JSON 选择工具名，由 Python 读取合成证据。
 
 | 方向 | 入口 | 可以验证什么 |

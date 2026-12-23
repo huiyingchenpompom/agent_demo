@@ -56,6 +56,9 @@ def run(name, fn, expected, refs):
     valid = (result["result"] == expected and set(refs) <= found and
              (len(calls) == 0 if expected == "no_logs" else bool(calls)) and
              all(c["action"] in c["menu"] for c in calls))
+    if name in {"qt-late", "qt-aligned"}:
+        valid = (valid and len(calls) == 1 and
+                 {action for action, _ in result["reads"]} == {"queries", "paints"})
     if name.startswith("sn-"):
         valid = (valid and result.get("target_defects") == ["D1"] and
                  result.get("response_defects") == ([] if name == "sn-backend" else ["D1"]) and
