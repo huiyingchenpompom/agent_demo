@@ -1,5 +1,16 @@
 # 工业相机售后与研发 Agent 实验室
 
+**第 26 课 · 为什么第 9 行写入失败，模型却没有看到？**　双击 [用我的数据.cmd](用我的数据.cmd) 选 `7`。使用一组跨时间窗的合成记录，答错可重试。详见[逐步练习与实测证据](docs/26_从第9行日志到可信评审.md)。
+
+| 要做的事 | 在项目根目录执行 |
+|---|---|
+| 对照 22 个检索问题 | `.\.venv\Scripts\python.exe -X utf8 -m eval.retrieval_v2` |
+| 离线重放三次诊断和 C++ 静态评审 | `.\.venv\Scripts\python.exe -X utf8 -m eval.agent_v2` |
+| 同时实测本机 Qwen3 4B 和 Embedding 0.6B | `.\.venv\Scripts\python.exe -X utf8 -m eval.agent_v2 --live` |
+| 运行完整回归测试 | `.\.venv\Scripts\python.exe -X utf8 -m pytest -q` |
+
+设备诊断新增可选 `--case-id`、`--budget` 和 `--dense`。记忆只保存事件摘要及绑定信息。原文与报告单独管理。实机验收和微调对照需要相应的本机模型，常规 pytest 不会自动下载或训练模型。
+
 **先用自己的数据跑一次**　Windows 环境准备好后双击 [用我的数据.cmd](用我的数据.cmd)，或在项目根目录执行 `.\.venv\Scripts\python.exe -X utf8 -m local_ai.workspace`。[一步一步替换代码、日志和数据](docs/换成自己的代码和日志.md) · [跨午夜的写入异常案例](examples/line7/device/runtime.txt)。
 
 | 任务 | 练习 / 自己的输入 | 放到 `.local\我的数据` 下的文件 |

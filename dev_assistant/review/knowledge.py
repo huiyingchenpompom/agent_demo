@@ -12,6 +12,10 @@ import httpx
 from local_ai.client import HOST
 
 EMBED = "qwen3-embedding:0.6b"
+INSTRUCTIONS = {
+    "review": "Retrieve code review standards and related incidents",
+    "device": "Retrieve equipment troubleshooting manual passages matching the fault codes and symptoms",
+}
 
 
 def terms(text):
@@ -28,14 +32,20 @@ def chunks(files):
     for kind in ("design","standard","history"):
         path = f"review_context/{kind}.md"
         text = files.get(path, "")
-        for part in re.split(r"(?m)^#+\s+", text):
-            if not part.strip():
-                continue
+        parts = [p for p in re.split(r"(?m)^#+\s+", text) if p.strip()]
+        reserved = {p.split()[0] for p in parts}
+        used = set()
+        for part in parts:
             name = part.split()[0]
+            if name in used:
+                # Preserve both the first citation and any literal heading like A~2.
+                index = 2
+                while f"{name}~{index}" in reserved | used:
+                    index += 1
+                name = f"{name}~{index}"
+            used.add(name)
             for i, offset in enumerate(range(0,len(part),480)):
                 rid = f"{kind}/{name}/{i+1}"
-                if rid in out:
-                    raise ValueError("Repeated heading id in review_context")
                 out[rid] = dict(id=rid, file=path, text=part[offset:offset+560].strip())
                 if len(out) > 256:
                     raise ValueError("Review context exceeds 256 chunks")
@@ -68,38 +78,75 @@ def vectorize(texts, cache):
     return [known[k] for k in keys], len(keys)-len(missing)
 
 
-def retrieve(files, query, dense=False, cache=":memory:", top=4):
-    docs = chunks(files)
-    if not docs:
-        return dict(hits=[], method="no_documents", cached=0)
+def lexical_scores(docs, query):
     tokens = set(terms(query))
     bags = {key: Counter(terms(doc["text"])) for key,doc in docs.items()}
     n = len(docs)
+    if not n:
+        return {}
     mean = sum(b.total() for b in bags.values()) / n or 1
     df = Counter(t for bag in bags.values() for t in bag)
     bm = {k:sum(math.log1p((n-df[t]+.5)/(df[t]+.5))*2.2*b[t] /
                 (b[t]+1.2*(.25+.75*b.total()/mean)) for t in sorted(tokens & b.keys()))
           for k,b in bags.items()}
+    return bm
+
+
+def identifiers(text):
+    """Whole, case-sensitive function names, snake_case and fault codes, not frame numbers."""
+    words = re.findall(r"[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*", text)
+    return {w for w in words if len(w) > 1 and re.search(r"[A-Za-z]", w)
+            and (w.isupper() or "_" in w or re.search(r"[a-z][A-Z]|\d", w))}
+
+
+def passage_key(doc, matched):
+    # Collapse copies with different document numbers, line wraps or spacing.
+    # Keep case, negation, operators, numbers and query-specific identifiers.
+    text = doc["text"]
+    parts = text.split(maxsplit=1)
+    if (doc["id"].endswith("/1") and len(parts) == 2 and
+            re.fullmatch(r"[A-Z]|(?:DOC|NOTE|RULE|REF)-\d+", parts[0])):
+        text = parts[1]
+    return tuple(matched), " ".join(text.split())
+
+
+def retrieve(files, query, dense=False, cache=":memory:", top=4, *, domain="review"):
+    if domain not in INSTRUCTIONS:
+        raise ValueError("Unknown retrieval domain")
+    docs = chunks(files)
+    if not docs:
+        return dict(hits=[], method="no_documents", cached=0, dimension=0, deduplicated=0)
+    bm = lexical_scores(docs, query)
     rankings = [sorted((k for k in docs if bm[k]>0),key=lambda k:(-bm[k],k))]
     sim, cached, dimension = {}, 0, 0
     if dense:
-        vecs,cached = vectorize(["Instruct: Retrieve code review standards and related incidents\nQuery: "+query,
+        vecs,cached = vectorize([f"Instruct: {INSTRUCTIONS[domain]}\nQuery: {query}",
                                  *[doc["text"] for doc in docs.values()]], cache)
         dimension = len(vecs[0])
         # /api/embed produces unit vectors, so dot product is cosine similarity.
         sim = {k:sum(a*b for a,b in zip(vecs[0],vec,strict=True))
                for k,vec in zip(docs,vecs[1:],strict=True)}
         rankings.append(sorted(docs, key=lambda k:(-sim[k],k)))
+    query_ids = identifiers(query)
+    matches = {k: sorted(query_ids & identifiers(doc["text"])) for k,doc in docs.items()}
     score = Counter()
     for ranking in rankings:
-        for rank,key in enumerate(ranking[:8],1):
-            score[key] += 1/(60+rank)
-    # Small deterministic re-rank: exact code identifiers break near ties.
-    identifiers = set(re.findall(r"[a-zA-Z_]\w*[A-Z]\w*", query))
-    for key in score:
-        if identifiers & set(re.findall(r"[A-Za-z_]\w*", docs[key]["text"])):
-            score[key] += .002
-    hits = [dict(**docs[k], bm25=round(bm[k],4), cosine=round(sim[k],4) if dense else None,
-                 score=round(score[k],6)) for k in sorted(score,key=lambda k:(-score[k],k))[:top]]
+        for rank,key in enumerate(ranking,1):
+            if rank <= max(8,top) or matches[key]:
+                score[key] += 1/(60+rank)
+    # One exact term can close the RRF gap from rank 12 to 1 (1/61 - 1/72).
+    # Cap the boost below a full second retrieval channel's top-eight vote.
+    bonus = {k: .003 * min(len(matches[k]), 2) for k in score}
+    ordered = sorted(score, key=lambda k:(-(score[k]+bonus[k]),k))
+    unique = {}
+    for k in ordered:
+        key = passage_key(docs[k],matches[k])
+        if key in unique:
+            unique[key]["duplicate_ids"].append(k)
+            continue
+        unique[key] = dict(**docs[k], bm25=round(bm[k],4), cosine=round(sim[k],4) if dense else None,
+                           rrf=round(score[k],6), matched_identifiers=matches[k], rerank_bonus=bonus[k],
+                           score=round(score[k]+bonus[k],6), duplicate_ids=[])
+    hits = list(unique.values())[:top]
     return dict(hits=hits,method="BM25+cosine+RRF" if dense else "BM25+RRF",
-                cached=cached, dimension=dimension)
+                cached=cached, dimension=dimension, deduplicated=len(ordered)-len(unique))

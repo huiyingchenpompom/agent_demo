@@ -1,0 +1,13 @@
+2026-06-08 10:00:00 [CAM-P] [FRAME_OK] captureDone frame=714
+2026-06-08 10:00:01 [CAM-P] [PROGRESS] drainQueue frame=714 1/5
+2026-06-08 10:00:02 [CAM-P] [PROGRESS] drainQueue frame=714 2/5
+2026-06-08 10:00:03 [CAM-P] [PROGRESS] drainQueue frame=714 3/5
+2026-06-08 10:00:04 [CAM-P] [PROGRESS] drainQueue frame=714 4/5
+2026-06-08 10:00:05 [CAM-P] [PROGRESS] drainQueue frame=714 5/5
+2026-06-08 10:00:06 [CAM-P] [READY] handleFrame frame=714 markAvailable
+2026-06-08 10:00:07 [CAM-P] [PROGRESS] persistImage frame=714 begin
+2026-06-08 10:00:08 [CAM-P] [WRITE_FAIL] persistImage frame=714 EACCES 写入临时目录被拒绝
+2026-06-08 10:00:09 [CAM-P] [READ_FAIL] openPreview frame=714 文件不存在
+2026-06-08 10:00:11 [CAM-Q] [WRITE_FAIL] persistImage frame=714 ENOSPC
+2026-06-08 10:00:23 [CAM-P] [WRITE_OK] persistImage frame=714 retry ok
+2026-06-08 10:00:34 [CAM-P] [WRITE_FAIL] persistImage frame=714 EACCES 再次失败

@@ -47,8 +47,24 @@ def markdown(r):
             f"架构约束中匹配 {len(d['matched'])}/{len(d['declared'])} 条直接调用。"
             "调用关系一致仍需检查条件逻辑。",""]
     out += ["- 未匹配调用　"+clean(a)+" → "+clean(b) for a,b in d["missing"]]
-    out += ["- 相关日志　"+(clean(row["id"])+"　"+clean(row["text"]) if row.get("text") else
-                         clean(json.dumps(row,ensure_ascii=False))) for row in e["logs"]]
+    selection = r.get("log_selection")
+    if selection and selection["matched"]:
+        order = "时间顺序" if selection["ordering"]=="time" else "原始行序（缺少可比较的完整时间）"
+        out += ["",f"共匹配 {selection['matched']} 条日志，报告保留 {len(e['logs'])} 条。"
+                f"优先选不同类型的记录，同一轮按业务冲突、异常、警告、背景排序，选出后按{order}展示。",
+                "日志关键词只用于筛选，不能证明因果关系。",""]
+        if selection["model_input_ids"]:
+            out.append("本次评审请求中的日志　"+"、".join(map(clean,selection["model_input_ids"])))
+        else:
+            out.append("离线模式未向模型发送日志，下列标记展示模拟选择。")
+        out.append("")
+    for row in e["logs"]:
+        reason = selection["reasons"].get(row["id"]) if selection else None
+        tag = "入选 · "+clean(reason) if reason else "仅报告"
+        text = clean(json.dumps(row,ensure_ascii=False))
+        if row.get("text"):
+            text = "　".join(clean(row[k]) for k in ("id","time","level","event","text") if k in row)
+        out.append(f"- {tag}　{text}")
     out += ["",f"检索使用 {h['method']}，向量维度 {h.get('dimension',0)}，缓存命中 {h['cached']} 项。",""]
     out += [f"- {clean(hit['id'])}　BM25 {hit['bm25']}　cos {hit['cosine']}　"
             f"融合分 {hit['score']}　{clean(hit['text'])}" for hit in h["hits"]]

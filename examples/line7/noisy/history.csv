@@ -1,0 +1,2 @@
+time,device,event,text
+2026-06-01 09:30:00,CAM-P,WRITE_FAIL,历史故障码 ENOSPC，曾因磁盘空间不足写入失败。

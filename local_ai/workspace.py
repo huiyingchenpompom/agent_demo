@@ -3,11 +3,14 @@ import argparse
 import csv
 from datetime import datetime
 import json
+import sqlite3
 from pathlib import Path
 from time import monotonic
 
 import httpx
 from aftercare.diagnosis.local import diagnose
+from aftercare.diagnosis.local_data import request
+from aftercare.diagnosis.memory import CaseMemory
 from dev_assistant.review import flow, report
 from . import input_report
 from .files import read
@@ -18,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT/".local"/"我的数据"
 EXAMPLE = ROOT/"examples"/"line7"
 REPORTS = ROOT/".local"/"运行报告"
+CASES = ROOT/".local"/"diagnostic-cases.sqlite"
 
 
 def init(path):
@@ -65,15 +69,24 @@ def ask(file, question):
                 model_input=rows, opinion=opinion, trace=trace, ms=round((monotonic()-start)*1000))
 
 
-def run(task, path, *, mode="offline", question="", out=None, dense=False):
+def run(task, path, *, mode="offline", question="", out=None, dense=False, case_id=None, budget=3):
     path = Path(path)
+    if (case_id is not None or budget != 3) and task not in {"diagnose","forget"}:
+        raise ValueError("案件记忆和补充查询预算仅适用于设备排查。")
+    if task == "forget":
+        if not case_id:
+            raise ValueError("清除案件摘要需要 --case-id。")
+        query = request(path)
+        count = CaseMemory(CASES).forget(case_id, query["device"], query["frame"])
+        print(f"已清除 {count} 份摘要。绑定标识与版本保留，历史报告不变。")
+        return count
     if task == "init":
         print("个人输入目录（已存在的文件保持原样）", init(path))
         return
     if task == "ask":
         mode = "ollama"
-    if dense and task != "review":
-        raise ValueError("--dense 只用于代码评审的资料检索。")
+    if dense and task not in {"review","diagnose"}:
+        raise ValueError("--dense 仅适用于设备与代码评审的资料检索。")
     dest = Path(out) if out else REPORTS/(datetime.now().strftime("%Y%m%d-%H%M%S-%f")+"-"+task)
     if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
         raise ValueError("为避免覆盖旧报告，请使用空的输出目录或省略 --out。")
@@ -90,7 +103,12 @@ def run(task, path, *, mode="offline", question="", out=None, dense=False):
         if mode == "ollama":
             print(result["review"].get("reason", "本次没有可用的模型意见。"))
     else:
-        result = diagnose(path, mode) if task == "diagnose" else ask(path, question)
+        if task == "diagnose":
+            result = diagnose(path, mode, dense=dense, case_id=case_id, budget=budget,
+                              memory_path=CASES if case_id is not None else None)
+            print("本次停止原因",result["workflow"]["stop"],"补充取证次数",result["workflow"]["used"])
+        else:
+            result = ask(path, question)
         input_report.save(result, dest)
         for line in result.get("facts", []):
             print(line)
@@ -108,11 +126,15 @@ def menu():
     print("本机实验室　不调用云端接口。只使用有权处理、已脱敏的资料。")
     print("我的文件放在", PRIVATE, "\n操作说明", PRIVATE/"从这里开始.md")
     print("\n          内置练习     我的数据\n直接问模型     1           4\n查设备日志     2           5\n审 C++ 改动    3           6")
-    choice = input("输入 1 到 6，回车退出：").strip()
+    print("新练习　7 逐步排查第 714 帧（离线，答对后继续）")
+    choice = input("输入 1 到 7，回车退出：").strip()
+    if choice == "7":
+        from .coach import teach
+        return teach()
     if not choice:
         return
     if choice not in list("123456"):
-        raise ValueError("请输入 1 到 6。")
+        raise ValueError("请输入 1 到 7。")
     own = int(choice) > 3
     base = PRIVATE if own else EXAMPLE
     task = ("ask", "diagnose", "review")[(int(choice)-1)%3]
@@ -133,12 +155,14 @@ def menu():
 
 def main():
     p = argparse.ArgumentParser(description="本地读文件、查设备和评审 C++。不填参数进入菜单。")
-    p.add_argument("task", nargs="?", choices=["init","ask","diagnose","review"])
+    p.add_argument("task", nargs="?", choices=["init","ask","diagnose","review","forget"])
     p.add_argument("--input",type=Path)
     p.add_argument("--out",type=Path)
     p.add_argument("--mode",choices=["offline","ollama"])
     p.add_argument("--question",default="")
     p.add_argument("--dense", action="store_true")
+    p.add_argument("--case-id", help="可选，给同设备同帧的后续复查指定案件编号")
+    p.add_argument("--budget", type=int, default=3, choices=range(4), help="最多补查几类资料")
     args = p.parse_args()
     try:
         if not args.task:
@@ -147,12 +171,12 @@ def main():
             p.error("ask 需要本机 Ollama 模型。")
         if args.question and args.task != "ask":
             p.error("--question 只用于 ask。设备问题在 query.json 中填写。")
-        default = {"init":"", "ask":"llm/input.txt", "diagnose":"device", "review":"review"}
+        default = {"init":"", "ask":"llm/input.txt", "diagnose":"device", "review":"review", "forget":"device"}
         run(args.task, args.input or PRIVATE/default[args.task], mode=args.mode or "offline",
-            question=args.question, out=args.out, dense=args.dense)
+            question=args.question, out=args.out, dense=args.dense,case_id=args.case_id,budget=args.budget)
     except httpx.HTTPError as exc:
         p.error(f"本机 Ollama 请求失败（{type(exc).__name__}），请检查服务是否启动及 ollama list 中是否有 Qwen3。")
-    except (ValueError, OSError, csv.Error, KeyError, TypeError) as exc:
+    except (ValueError, OSError, csv.Error, KeyError, TypeError, sqlite3.Error) as exc:
         p.error(str(exc))
 
 

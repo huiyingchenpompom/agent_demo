@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from clang.cindex import Index, CursorKind as K, Diagnostic
+from .evidence import excerpt, select_logs
 
 FUNCTIONS = {K.FUNCTION_DECL, K.CXX_METHOD, K.CONSTRUCTOR, K.DESTRUCTOR, K.FUNCTION_TEMPLATE}
 UNITS = {".cpp", ".cc", ".cxx", ".c"}
@@ -103,6 +104,10 @@ def analyze(root, snapshot, include=(), defines=()):
 
 
 def match_logs(lines, symbols):
+    return match_log_evidence(lines, symbols)[0]
+
+
+def match_log_evidence(lines, symbols):
     hits = []
     names = set(symbols)
     for index, line in enumerate(lines.splitlines(), 1):
@@ -126,15 +131,19 @@ def match_logs(lines, symbols):
         record = {k: row[k] for k in ("id","symbol","part","activePart","replyGen","activeGen","painted","ms")
                   if k in row and isinstance(row[k], (str, int, bool))}
         record.setdefault("symbol", name)
+        record["_input_line"] = index
+        for field in ("level", "event", "time"):
+            if isinstance(row.get(field), str):
+                record[field] = row[field][:60]
         if message:
-            record["text"] = message[:260]
+            record["text"] = excerpt(message)
         if not isinstance(record.get("id"), str) or not 0 < len(record["id"]) <= 100:
             record["id"] = f"events.jsonl:{index}"
         if row.get("painted") is True and all(type(row.get(k)) is int for k in
                                               ("part","activePart","replyGen","activeGen")):
             record["conflict"] = row["part"] != row["activePart"] or row["replyGen"] != row["activeGen"]
         hits.append(record)
-    return sorted(hits, key=lambda h: not h.get("conflict",False))[:10]
+    return select_logs(hits)
 
 
 def design_check(text, edges):

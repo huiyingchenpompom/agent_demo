@@ -14,6 +14,7 @@ class State(TypedDict, total=False):
     snap: dict
     graph: dict
     evidence: dict
+    log_selection: dict
     steps: list
     warnings: list
     action: str
@@ -29,7 +30,8 @@ def short(state):
         for hit in evidence["history"]:
             hit["text"] = hit["text"][:220]
     if "logs" in evidence:
-        evidence["logs"] = evidence["logs"][:3]
+        selected = set(state["log_selection"]["selected_ids"])
+        evidence["logs"] = [row for row in evidence["logs"] if row["id"] in selected]
     if "design" in evidence:
         evidence["design"] = {k:v[:5] for k,v in evidence["design"].items()}
     graph = state["graph"]
@@ -100,12 +102,17 @@ def run(*, repo=None, base="HEAD^", head="HEAD", scenario="regression", mode="of
         def observe(s):
             name,graph,files = s["action"],s["graph"],s["snap"]["new"]
             warnings = s["warnings"]
+            extra = {}
             if name=="logs":
-                data = analysis.match_logs(files.get("review_context/events.jsonl",""),graph.get("log_symbols", graph["symbols"]))
+                data, selection = analysis.match_log_evidence(
+                    files.get("review_context/events.jsonl",""),graph.get("log_symbols",graph["symbols"]))
+                extra["log_selection"] = selection
                 if not demo and not data:
                     warnings = [*warnings,"没有匹配到受影响函数的日志。请在日志中保留函数名，或使用 events.jsonl 指定 symbol。"]
-                if mode == "ollama" and len(data) > 3:
-                    warnings = [*warnings,"模型只能看到前三条匹配日志，建议先按时间和请求号截取。"]
+                if mode == "ollama" and selection["model_omitted"]:
+                    warnings = [*warnings,f"模型日志预算为 {selection['model_limit']} 条，有 {selection['model_omitted']} 条匹配记录未选入。"]
+                if selection["report_omitted"]:
+                    warnings = [*warnings,f"报告还省略了 {selection['report_omitted']} 条匹配日志，请回查原始文件。"]
             elif name=="design":
                 data = analysis.design_check(files.get("review_context/calls.mmd",""),graph["edges"])
             elif name=="history":
@@ -120,20 +127,21 @@ def run(*, repo=None, base="HEAD^", head="HEAD", scenario="regression", mode="of
                     data = knowledge.retrieve(files,query)
             else:
                 raise ValueError("Unknown action")
-            return dict(evidence={**s["evidence"],name:data},warnings=warnings)
+            return dict(evidence={**s["evidence"],name:data},warnings=warnings,**extra)
 
         def evaluate(s):
             if mode=="offline":
                 return dict(review=dict(status="disabled"))
             packet = short(s)
             ev = packet["evidence"]
+            selection = dict(s["log_selection"],model_input_ids=[r["id"] for r in ev["logs"]])
             allowed = ["diff",*[h["id"] for h in ev["history"]],
                        *[r["id"] for r in ev["logs"] if isinstance(r.get("id"),str)]]
             try:
                 decision = model.assess(packet,allowed,demo)
-                return dict(review=dict(status="ok",**decision))
+                return dict(review=dict(status="ok",**decision),log_selection=selection)
             except (httpx.HTTPError,ValueError,KeyError,TypeError,IndexError) as exc:
-                return dict(review=dict(status="unavailable"),
+                return dict(review=dict(status="unavailable"),log_selection=selection,
                             warnings=[*s["warnings"],f"模型评审未通过校验 ({type(exc).__name__})。"])
 
         def verify(s):

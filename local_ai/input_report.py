@@ -18,11 +18,36 @@ def save(result, path):
                 f"其他帧或无帧号 {c['other_frame']} 行。保留 {len(result['observations']['read_logs'])} 行。",
                 "", "## 程序核对结果", ""]
         out.extend("- " + clean(item) for item in result["facts"])
+        if "workflow" in result:
+            w, selection, memory = (result[k] for k in ("workflow","selection","memory"))
+            meaning = {"no_logs":"没有匹配日志","need_frame":"多帧混合，需要明确帧号",
+                       "conflicting_time":"写入结果时间冲突","verify_readback":"复查发现写入成功，待核对读图",
+                       "direct_match":"本次错误码已命中手册，跳过历史","exhausted":"已查可用资料",
+                       "budget":"补充查询已达到预算"}
+            out += ["","## 程序为什么停下来","",
+                    f"{meaning[w['stop']]}。补充查询使用 {w['used']} / {w['budget']} 次。"]
+            if w["remaining"]:
+                out += ["","未查询　"+clean("、".join(w["remaining"]))]
+            if memory["enabled"]:
+                last = memory["previous"].get("summary") or {}
+                out += ["",f"上次状态　{clean(last.get('outcome','没有可用快照'))}　"
+                        f"本次状态　{clean(w['outcome'])}　记忆版本　{memory.get('revision','未写入')}"]
+            out += ["","## 这次给模型看了什么",""]
+            if result["model_input"]:
+                out += ["交给模型作答的日志　"+clean("、".join(selection["eligible_sources"]))]
+            else:
+                out += ["未请求模型生成结论。"]
+            if selection["omitted"]:
+                out += ["","未入选的日志仍保留在完整时间线中　"+clean("、".join(selection["omitted"]))]
+            retrieval = result["retrieval"]
+            if retrieval:
+                out += ["",f"手册检索　{clean(retrieval['method'])}　向量维度 {retrieval.get('dimension',0)}　"
+                        f"缓存命中 {retrieval.get('cached',0)} 项。"]
         if result["missing"]:
             out += ["", "未提供　" + "、".join(result["missing"]) + "。没有使用内置资料补足。"]
         labels = dict(read_logs="时间线", read_config="首条命中记录时生效的配置",
-                      search_history="更早的同类记录，仅供参考", search_manual="手册片段，按关键词检索")
-        origins = dict(program="程序先筛选", forced="仅余一个工具", offline="离线顺序",
+                      search_history="更早的同类记录，仅供参考", search_manual="手册片段与排序依据")
+        origins = dict(program="程序先筛选", forced="当前只允许一个工具", offline="离线顺序",
                        ollama="本机模型选择", fallback="模型未成功，程序接管")
         for i, step in enumerate(result["steps"], 1):
             action = step["action"]
@@ -31,6 +56,9 @@ def save(result, path):
             for row in result["observations"][action]:
                 out.append("- " + "　".join(clean(row[k]) for k in
                                             ("id","time","event","key","value","text") if k in row))
+                if "score" in row:
+                    out.append(f"  - BM25 {row['bm25']}，余弦相似度 {row.get('cosine') if row.get('cosine') is not None else '未启用'}，"
+                               f"精确命中 {clean('、'.join(row.get('matched_identifiers',[])) or '无')}，排序分 {row['score']}。")
         rows = result["observations"]["read_logs"]
         if rows:
             context = path/"review_context"
